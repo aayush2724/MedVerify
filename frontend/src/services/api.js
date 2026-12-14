@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const apiBaseURL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? window.location.origin : '');
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  baseURL: apiBaseURL,
   timeout: 30000,
 });
 
@@ -49,6 +51,47 @@ export const authAPI = {
   register: (data) => api.post('/api/auth/register', data),
   me: () => api.get('/api/auth/me'),
   logout: () => api.post('/api/auth/logout'),
+  updateProfile: (data) => api.put('/api/auth/update-profile', data),
 };
+
+// Module 2 — Medication Safety Check (consumer-facing, informational only)
+export const medicationAPI = {
+  search: (q, limit = 15) =>
+    api.get('/api/medications/search', { params: { q, limit } }),
+  getConcept: (rxcui) => api.get(`/api/medications/concept/${rxcui}`),
+  list: () => api.get('/api/medications'),
+  add: (data) => api.post('/api/medications', data),
+  update: (id, data) => api.put(`/api/medications/${id}`, data),
+  remove: (id) => api.delete(`/api/medications/${id}`),
+  runSafetyCheck: () => api.post('/api/medications/safety-check'),
+  listSafetyChecks: () => api.get('/api/medications/safety-checks'),
+  getSafetyCheck: (id) => api.get(`/api/medications/safety-checks/${id}`),
+  scan: (file) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return api.post('/api/medications/scan', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+};
+
+export const adminAPI = {
+  getThresholds: () => api.get('/api/admin/thresholds'),
+  updateThresholds: (data) => api.put('/api/admin/thresholds', data),
+  getStats: () => api.get('/api/admin/stats'),
+  getAuditLogs: (params) => api.get('/api/admin/audit-logs', { params }),
+  getRecords: (params) => api.get('/api/admin/records', { params }),
+};
+
+export const verifyCertificate = (file, onUploadProgress) => {
+  const formData = new FormData();
+  formData.append('certificate', file);
+  return certificateAPI.verifyAsync(formData, onUploadProgress);
+};
+
+export const getTaskStatus = (taskId) => certificateAPI.pollStatus(taskId);
+export const getRecords = (params) => certificateAPI.getAll(params);
+export const getRecord = (id) => certificateAPI.getById(id);
+export const login = (email, password) => authAPI.login({ email, password });
 
 export default api;
